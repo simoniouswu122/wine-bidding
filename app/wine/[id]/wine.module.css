@@ -1,0 +1,196 @@
+.hero {
+  width: 100%;
+  height: 280px;
+  background: #f0e6e8;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.heroImg { width: 100%; height: 100%; object-fit: cover; }
+.heroPlaceholder {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 4rem;
+}
+.titleRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.name { font-size: 1.5rem; font-weight: 700; }
+.badge {
+  background: #2e7d32;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.meta { font-size: 0.95rem; color: #666; margin-top: 6px; }
+.priceSection {
+  margin-top: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.price { font-size: 1.8rem; font-weight: 700; color: #722f37; }
+.refPrice { font-size: 0.95rem; color: #999; text-decoration: line-through; }
+.detailsRow {
+  display: flex;
+  gap: 32px;
+  margin-top: 20px;
+}
+.detailLabel {
+  font-size: 0.75rem;
+  color: #999;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.detailVal {
+  font-size: 0.95rem;
+  color: #333;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+.section {
+  margin-top: 28px;
+}
+.sectionTitle {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.description {
+  font-size: 0.95rem;
+  color: #555;
+  line-height: 1.6;
+}
+.bidBox {
+  background: #f9f5f0;
+  padding: 20px;
+  border-radius: 12px;
+  margin-top: 24px;
+}
+.bidRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dollar {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #722f37;
+}
+.writeReview {
+  background: #f9f9f9;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.reviewCard {
+  padding: 12px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+/* Price comparison */
+.priceStats {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.priceStat {
+  flex: 1;
+  background: #f9f9f9;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.priceStatLabel {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: #999;
+  letter-spacing: 0.03em;
+}
+.priceStatVal {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+.priceStatPlatform {
+  font-size: 0.78rem;
+  color: #888;
+}
+.priceTableWrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.priceTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.priceTable th {
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: #999;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-bottom: 2px solid #e8e8e8;
+  letter-spacing: 0.03em;
+}
+.priceTable td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  white-space: nowrap;
+}
+.priceTable tbody tr:hover {
+  background: #faf7f4;
+}
+.ourPriceRow {
+  background: #f0fdf4;
+}
+.ourPriceRow td {
+  color: #2e7d32;
+  border-bottom: 2px solid #c8e6c9;
+}
+.noteCell {
+  color: #999;
+  font-size: 0.82rem;
+  font-style: italic;
+}
+.savingsNote {
+  margin-top: 12px;
+  font-size: 0.85rem;
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+@media (max-width: 500px) {
+  .priceStats {
+    gap: 8px;
+  }
+  .priceStat {
+    padding: 10px 8px;
+  }
+  .priceStatVal {
+    font-size: 1rem;
+  }
+  .priceTable {
+    font-size: 0.82rem;
+  }
+  .priceTable td, .priceTable th {
+    padding: 8px;
+  }
+}

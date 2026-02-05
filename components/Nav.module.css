@@ -1,0 +1,99 @@
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  height: 60px;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #722f37;
+  text-decoration: none;
+  margin-right: auto;
+  white-space: nowrap;
+}
+.links {
+  display: flex;
+  gap: 4px;
+}
+.link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: #666;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+}
+.link:hover {
+  background: #f5f0f0;
+  color: #722f37;
+}
+.active {
+  background: #f0e6e8;
+  color: #722f37;
+  font-weight: 600;
+}
+.icon {
+  font-size: 1rem;
+}
+.auth {
+  margin-left: 8px;
+}
+.userName {
+  font-size: 0.9rem;
+  color: #333;
+  font-weight: 500;
+}
+.signInBtn {
+  display: inline-block;
+  padding: 8px 20px;
+  background: #722f37;
+  color: #fff;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: opacity 0.15s;
+}
+.signInBtn:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 700px) {
+  .nav {
+    padding: 0 12px;
+  }
+  .links {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid #f0f0f0;
+    justify-content: space-around;
+    padding: 6px 0;
+    z-index: 100;
+  }
+  .link {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.7rem;
+    padding: 6px 8px;
+  }
+  .icon {
+    font-size: 1.2rem;
+  }
+  .auth {
+    margin-left: auto;
+  }
+}
