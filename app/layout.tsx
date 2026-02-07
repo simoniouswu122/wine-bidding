@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { AuthProvider } from "@/contexts/AuthContext";
 import { Nav } from "@/components/Nav";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Burgundy Bidding",
-  description: "Burgundy wines below auction market value",
+  description: "Compare Burgundy wine prices across auction houses and merchants",
 };
 
 export default function RootLayout({
@@ -16,10 +15,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <AuthProvider>
-          <Nav />
-          {children}
-        </AuthProvider>
+        <Nav />
+        {children}
       </body>
     </html>
   );

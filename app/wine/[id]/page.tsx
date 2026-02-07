@@ -1,26 +1,12 @@
 "use client";
-import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
 import { useWine } from "@/hooks/useWines";
-import { useReviews, createReview } from "@/hooks/useReviews";
-import { createBid } from "@/hooks/useBids";
-import { logActivity } from "@/hooks/useActivity";
-import { RatingStars } from "@/components/RatingStars";
 import styles from "./wine.module.css";
 
 export default function WineDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
   const { wine, loading: wineLoading } = useWine(id);
-  const { reviews } = useReviews(id);
-
-  const [bidPrice, setBidPrice] = useState("");
-  const [bidding, setBidding] = useState(false);
-  const [reviewRating, setReviewRating] = useState(0);
-  const [reviewText, setReviewText] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   if (wineLoading) return <div className="page"><div className="emptyState"><p className="emptyMsg">Loading...</p></div></div>;
   if (!wine) return <div className="page"><div className="emptyState"><p className="emptyTitle">Wine not found</p></div></div>;
@@ -29,46 +15,13 @@ export default function WineDetailPage() {
   const discount = isDeal
     ? Math.round(((wine.referencePrice - wine.currentPrice) / wine.referencePrice) * 100)
     : 0;
-  const avgRating = reviews.length > 0
-    ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
-    : 0;
-
-  const handleBid = async () => {
-    if (!user) { alert("Please sign in to place a bid."); return; }
-    const num = parseFloat(bidPrice);
-    if (isNaN(num) || num <= 0) { alert("Enter a valid price."); return; }
-    if (num >= wine.referencePrice) { alert("Your max price should be below the reference price."); return; }
-    setBidding(true);
-    try {
-      await createBid({ userId: user.id, wineId: wine.id, wineType: null, maxPrice: num });
-      setBidPrice("");
-      alert("Bid placed! You'll be notified when a matching deal appears.");
-    } catch { alert("Failed to place bid."); }
-    finally { setBidding(false); }
-  };
-
-  const handleReview = async () => {
-    if (!user) { alert("Please sign in to leave a review."); return; }
-    if (reviewRating === 0) { alert("Select a rating."); return; }
-    if (!reviewText.trim()) { alert("Write a short review."); return; }
-    setSubmitting(true);
-    try {
-      await createReview({
-        userId: user.id, wineId: wine.id, rating: reviewRating,
-        text: reviewText.trim(), userName: user.displayName, userAvatar: user.avatarUrl,
-      });
-      await logActivity({
-        type: "review", wineId: wine.id, userId: user.id,
-        metadata: { wineName: wine.name, userName: user.displayName, rating: reviewRating },
-      });
-      setReviewRating(0);
-      setReviewText("");
-    } catch { alert("Failed to submit review."); }
-    finally { setSubmitting(false); }
-  };
 
   return (
     <div className="page">
+      <Link href="/" style={{ fontSize: "0.85rem", color: "#722f37", marginBottom: 16, display: "inline-block" }}>
+        ← Back to Deals
+      </Link>
+
       <div className={styles.hero}>
         {wine.imageUrls?.[0] ? (
           <img src={wine.imageUrls[0]} alt={wine.name} className={styles.heroImg} />
@@ -85,32 +38,23 @@ export default function WineDetailPage() {
       <p className={styles.meta}>{wine.vintage} · {wine.region} · {wine.grape}</p>
 
       <div className={styles.priceSection}>
-        <span className={styles.price}>${wine.currentPrice.toFixed(2)}</span>
-        {isDeal && <span className={styles.refPrice}>Reference: ${wine.referencePrice.toFixed(2)}</span>}
+        <span className={styles.price}>${wine.currentPrice.toLocaleString()}</span>
+        {isDeal && <span className={styles.refPrice}>Ref: ${wine.referencePrice.toLocaleString()}</span>}
       </div>
 
       <div className={styles.detailsRow}>
         <div><span className={styles.detailLabel}>Condition</span><br /><span className={styles.detailVal}>{wine.condition}</span></div>
         <div><span className={styles.detailLabel}>Status</span><br /><span className={styles.detailVal}>{wine.status}</span></div>
-        {reviews.length > 0 && (
-          <div>
-            <span className={styles.detailLabel}>Rating</span>
-            <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 2 }}>
-              <RatingStars rating={Math.round(avgRating)} />
-              <span style={{ fontSize: "0.8rem", color: "#888" }}>({reviews.length})</span>
-            </div>
-          </div>
-        )}
       </div>
 
       {wine.description && (
         <div className={styles.section}>
-          <h3 className={styles.sectionTitle}>Description</h3>
+          <h3 className={styles.sectionTitle}>About This Wine</h3>
           <p className={styles.description}>{wine.description}</p>
         </div>
       )}
 
-      {/* Platform price comparison */}
+      {/* Platform price comparison with clickable links */}
       {wine.platformPrices && wine.platformPrices.length > 0 && (() => {
         const sorted = [...wine.platformPrices].sort((a, b) => a.price - b.price);
         const lowest = sorted[0];
@@ -118,7 +62,10 @@ export default function WineDetailPage() {
         const avg = Math.round(sorted.reduce((s, p) => s + p.price, 0) / sorted.length);
         return (
           <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>Price Comparison Across Platforms</h3>
+            <h3 className={styles.sectionTitle}>Compare Prices & Buy</h3>
+            <p style={{ fontSize: "0.85rem", color: "#666", marginBottom: 16 }}>
+              Click any platform to view the listing and place a bid or purchase
+            </p>
             <div className={styles.priceStats}>
               <div className={styles.priceStat}>
                 <span className={styles.priceStatLabel}>Lowest</span>
@@ -142,28 +89,43 @@ export default function WineDetailPage() {
                   <tr>
                     <th>Platform</th>
                     <th>Price</th>
-                    <th>vs. Our Price</th>
+                    <th>vs. Lowest</th>
                     <th>Note</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className={styles.ourPriceRow}>
-                    <td><strong>Our Price</strong></td>
-                    <td><strong>${wine.currentPrice.toLocaleString()}</strong></td>
-                    <td>—</td>
-                    <td>Best deal</td>
-                  </tr>
-                  {sorted.map((p) => {
-                    const diff = p.price - wine.currentPrice;
-                    const pct = Math.round((diff / wine.currentPrice) * 100);
+                  {sorted.map((p, i) => {
+                    const diff = p.price - lowest.price;
+                    const pct = lowest.price > 0 ? Math.round((diff / lowest.price) * 100) : 0;
+                    const isLowest = i === 0;
                     return (
-                      <tr key={p.platform}>
-                        <td>{p.platform}</td>
-                        <td>${p.price.toLocaleString()}</td>
+                      <tr key={p.platform} className={isLowest ? styles.ourPriceRow : undefined}>
+                        <td style={{ fontWeight: isLowest ? 600 : 400 }}>
+                          {p.platform}
+                          {isLowest && (
+                            <span style={{ marginLeft: 8, fontSize: "0.7rem", background: "#c8e6c9", color: "#2e7d32", padding: "2px 6px", borderRadius: 4 }}>
+                              BEST PRICE
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ fontWeight: 600, color: isLowest ? "#2e7d32" : "#722f37" }}>
+                          ${p.price.toLocaleString()}
+                        </td>
                         <td style={{ color: diff > 0 ? "#b71c1c" : "#2e7d32" }}>
-                          {diff > 0 ? `+$${diff.toLocaleString()} (+${pct}%)` : diff === 0 ? "Same" : `-$${Math.abs(diff).toLocaleString()}`}
+                          {diff === 0 ? "—" : `+$${diff.toLocaleString()} (+${pct}%)`}
                         </td>
                         <td className={styles.noteCell}>{p.note || "—"}</td>
+                        <td>
+                          <a
+                            href={p.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={styles.buyBtn}
+                          >
+                            View & Bid →
+                          </a>
+                        </td>
                       </tr>
                     );
                   })}
@@ -171,70 +133,48 @@ export default function WineDetailPage() {
               </table>
             </div>
             <p className={styles.savingsNote}>
-              You save up to <strong>${(highest.price - wine.currentPrice).toLocaleString()}</strong> compared to {highest.platform}
+              Best deal is <strong>{lowest.platform}</strong> at <strong>${lowest.price.toLocaleString()}</strong>
+              {highest.price > lowest.price && (
+                <> — save up to <strong>${(highest.price - lowest.price).toLocaleString()}</strong> vs. {highest.platform}</>
+              )}
             </p>
           </div>
         );
       })()}
 
-      {/* Bid input */}
-      <div className={styles.bidBox}>
-        <h3 className={styles.sectionTitle}>Set Your Max Price</h3>
-        <p style={{ fontSize: "0.85rem", color: "#666", marginBottom: 12 }}>
-          Reference: ${wine.referencePrice.toFixed(2)} · Current: ${wine.currentPrice.toFixed(2)}
-        </p>
-        <div className={styles.bidRow}>
-          <span className={styles.dollar}>$</span>
-          <input
-            className="input"
-            type="number"
-            step="0.01"
-            placeholder="0.00"
-            value={bidPrice}
-            onChange={(e) => setBidPrice(e.target.value)}
-            style={{ flex: 1 }}
-          />
-          <button className="btn btnPrimary" onClick={handleBid} disabled={bidding}>
-            {bidding ? "Placing..." : "Place Bid"}
-          </button>
+      {/* Quick links to top platforms */}
+      {wine.platformPrices && wine.platformPrices.length > 0 && (
+        <div className={styles.section}>
+          <h3 className={styles.sectionTitle}>Quick Links</h3>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            {wine.platformPrices.slice(0, 6).map((p) => (
+              <a
+                key={p.platform}
+                href={p.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  background: "#f5f5f5",
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  textDecoration: "none",
+                  color: "#333",
+                  fontSize: "0.9rem",
+                  border: "1px solid #e0e0e0",
+                  transition: "all 0.15s",
+                }}
+              >
+                <span style={{ fontWeight: 500 }}>{p.platform}</span>
+                <span style={{ color: "#722f37", fontWeight: 600 }}>${p.price.toLocaleString()}</span>
+                <span style={{ color: "#999" }}>→</span>
+              </a>
+            ))}
+          </div>
         </div>
-      </div>
-
-      {/* Reviews */}
-      <div className={styles.section}>
-        <h3 className={styles.sectionTitle}>Reviews</h3>
-        <div className={styles.writeReview}>
-          <RatingStars rating={reviewRating} editable onRate={setReviewRating} />
-          <textarea
-            className="input textarea"
-            placeholder="Write a short review..."
-            value={reviewText}
-            onChange={(e) => setReviewText(e.target.value)}
-          />
-          <button className="btn btnPrimary btnBlock" onClick={handleReview} disabled={submitting}>
-            {submitting ? "Submitting..." : "Submit Review"}
-          </button>
-        </div>
-
-        {reviews.length === 0 ? (
-          <p style={{ color: "#888", fontStyle: "italic", textAlign: "center", padding: 20 }}>
-            No reviews yet. Be the first!
-          </p>
-        ) : (
-          reviews.map((r) => (
-            <div key={r.id} className={styles.reviewCard}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong>{r.userName || "Anonymous"}</strong>
-                <RatingStars rating={r.rating} />
-              </div>
-              <p style={{ fontSize: "0.9rem", color: "#555", marginTop: 4 }}>{r.text}</p>
-              <p style={{ fontSize: "0.75rem", color: "#aaa", marginTop: 4 }}>
-                {r.createdAt ? new Date(r.createdAt.seconds * 1000).toLocaleDateString() : ""}
-              </p>
-            </div>
-          ))
-        )}
-      </div>
+      )}
     </div>
   );
 }

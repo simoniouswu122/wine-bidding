@@ -18,6 +18,7 @@ export type WineStatus = "active" | "sold" | "expired";
 export interface PlatformPrice {
   platform: string;
   price: number;
+  url?: string;
   note?: string;
 }
 

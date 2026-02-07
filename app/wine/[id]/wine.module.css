@@ -176,6 +176,21 @@
   padding: 10px 14px;
   border-radius: 8px;
 }
+.buyBtn {
+  display: inline-block;
+  background: #722f37;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.buyBtn:hover {
+  background: #5a252c;
+}
 
 @media (max-width: 500px) {
   .priceStats {
