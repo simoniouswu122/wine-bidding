@@ -26,9 +26,10 @@ const SORTS: { label: string; value: DealFilters["sortBy"] }[] = [
 
 interface AggregatedPrice {
   platform: string;
-  prices: { vintage: number; price: number; note?: string }[];
+  prices: { vintage: number; price: number; note?: string; url?: string }[];
   avgPrice: number;
   minPrice: number;
+  url?: string; // URL for the most recent vintage
 }
 
 interface WineGroup {
@@ -43,12 +44,12 @@ interface WineGroup {
 }
 
 function aggregatePlatformPrices(wines: Wine[]): AggregatedPrice[] {
-  const map = new Map<string, { vintage: number; price: number; note?: string }[]>();
+  const map = new Map<string, { vintage: number; price: number; note?: string; url?: string }[]>();
   for (const wine of wines) {
     if (!wine.platformPrices) continue;
     for (const pp of wine.platformPrices) {
       const existing = map.get(pp.platform) || [];
-      existing.push({ vintage: wine.vintage, price: pp.price, note: pp.note });
+      existing.push({ vintage: wine.vintage, price: pp.price, note: pp.note, url: pp.url });
       map.set(pp.platform, existing);
     }
   }
@@ -56,7 +57,10 @@ function aggregatePlatformPrices(wines: Wine[]): AggregatedPrice[] {
   for (const [platform, prices] of map) {
     const avgPrice = Math.round(prices.reduce((s, p) => s + p.price, 0) / prices.length);
     const minPrice = Math.min(...prices.map((p) => p.price));
-    result.push({ platform, prices, avgPrice, minPrice });
+    // Use URL from the most recent vintage (first in sorted list)
+    const sortedByVintage = [...prices].sort((a, b) => b.vintage - a.vintage);
+    const url = sortedByVintage[0]?.url;
+    result.push({ platform, prices, avgPrice, minPrice, url });
   }
   result.sort((a, b) => a.avgPrice - b.avgPrice);
   return result;
@@ -316,7 +320,10 @@ export default function HomePage() {
                               vs. Ours
                             </th>
                             <th style={{ textAlign: "left", fontSize: "0.72rem", textTransform: "uppercase", color: "#999", fontWeight: 600, padding: "6px 10px", borderBottom: "2px solid #e8e8e8", letterSpacing: "0.03em" }}>
-                              Note
+                              Type
+                            </th>
+                            <th style={{ textAlign: "left", fontSize: "0.72rem", textTransform: "uppercase", color: "#999", fontWeight: 600, padding: "6px 10px", borderBottom: "2px solid #e8e8e8", letterSpacing: "0.03em" }}>
+                              Action
                             </th>
                           </tr>
                         </thead>
@@ -336,18 +343,48 @@ export default function HomePage() {
                               </td>
                             )}
                             <td style={{ padding: "8px 10px", borderBottom: "2px solid #c8e6c9", color: "#2e7d32" }}>—</td>
-                            <td style={{ padding: "8px 10px", borderBottom: "2px solid #c8e6c9", color: "#2e7d32", fontWeight: 600, fontSize: "0.78rem" }}>Best deal</td>
+                            <td style={{ padding: "8px 10px", borderBottom: "2px solid #c8e6c9" }}>
+                              <span style={{ fontSize: "0.7rem", fontWeight: 600, color: "#2e7d32", background: "#c8e6c9", padding: "2px 6px", borderRadius: 4 }}>
+                                BEST
+                              </span>
+                            </td>
+                            <td style={{ padding: "8px 10px", borderBottom: "2px solid #c8e6c9" }}>
+                              <Link
+                                href={`/wine/${group.wines[0].id}`}
+                                style={{
+                                  display: "inline-block",
+                                  background: "#2e7d32",
+                                  color: "#fff",
+                                  padding: "5px 10px",
+                                  borderRadius: 5,
+                                  fontSize: "0.75rem",
+                                  fontWeight: 600,
+                                  textDecoration: "none",
+                                }}
+                              >
+                                Details
+                              </Link>
+                            </td>
                           </tr>
                           {group.aggregatedPrices.map((ap) => {
                             const diff = ap.avgPrice - group.lowestOurPrice;
                             const pct = Math.round((diff / group.lowestOurPrice) * 100);
-                            const isRestaurant = ap.platform.includes("NYC") || ap.platform.includes("LA") || ap.platform.includes("Laundry") || ap.platform.includes("Madison") || ap.platform.includes("Bernardin") || ap.platform.includes("Providence");
                             const note = ap.prices.find((p) => p.note)?.note || "";
+                            const typeMatch = note.match(/^(Auction|Retail|Trade|Market)/);
+                            const typeLabel = typeMatch ? typeMatch[1] : "";
+                            const typeColor = typeLabel === "Auction" ? "#1565c0" : typeLabel === "Retail" ? "#2e7d32" : typeLabel === "Trade" ? "#6a1b9a" : "#f57c00";
+                            const typeBg = typeLabel === "Auction" ? "#e3f2fd" : typeLabel === "Retail" ? "#e8f5e9" : typeLabel === "Trade" ? "#f3e5f5" : "#fff3e0";
                             return (
-                              <tr key={ap.platform} style={{ background: isRestaurant ? "#fdf8f0" : undefined }}>
+                              <tr key={ap.platform} style={{ transition: "background 0.15s" }} onMouseEnter={(e) => e.currentTarget.style.background = "#faf7f4"} onMouseLeave={(e) => e.currentTarget.style.background = ""}>
                                 <td style={{ padding: "8px 10px", borderBottom: "1px solid #f0f0f0", whiteSpace: "nowrap" }}>
-                                  {isRestaurant && <span style={{ fontSize: "0.7rem", color: "#e65100", background: "#fff3e0", padding: "1px 5px", borderRadius: 3, marginRight: 4 }}>RESTO</span>}
-                                  {ap.platform}
+                                  <a
+                                    href={ap.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ color: "#1a1a1a", textDecoration: "none", fontWeight: 500 }}
+                                  >
+                                    {ap.platform}
+                                  </a>
                                 </td>
                                 <td style={{ padding: "8px 10px", borderBottom: "1px solid #f0f0f0", fontWeight: 600, whiteSpace: "nowrap" }}>
                                   ${ap.avgPrice.toLocaleString()}
@@ -364,8 +401,32 @@ export default function HomePage() {
                                 }}>
                                   {diff > 0 ? `+$${diff.toLocaleString()} (+${pct}%)` : diff === 0 ? "Same" : `-$${Math.abs(diff).toLocaleString()}`}
                                 </td>
-                                <td style={{ padding: "8px 10px", borderBottom: "1px solid #f0f0f0", fontSize: "0.78rem", color: "#999", fontStyle: note ? "italic" : "normal" }}>
-                                  {note || "—"}
+                                <td style={{ padding: "8px 10px", borderBottom: "1px solid #f0f0f0" }}>
+                                  {typeLabel && (
+                                    <span style={{ fontSize: "0.7rem", fontWeight: 600, color: typeColor, background: typeBg, padding: "2px 6px", borderRadius: 4 }}>
+                                      {typeLabel.toUpperCase()}
+                                    </span>
+                                  )}
+                                </td>
+                                <td style={{ padding: "8px 10px", borderBottom: "1px solid #f0f0f0" }}>
+                                  <a
+                                    href={ap.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                      display: "inline-block",
+                                      background: "#722f37",
+                                      color: "#fff",
+                                      padding: "5px 10px",
+                                      borderRadius: 5,
+                                      fontSize: "0.75rem",
+                                      fontWeight: 600,
+                                      textDecoration: "none",
+                                      whiteSpace: "nowrap",
+                                    }}
+                                  >
+                                    View & Bid
+                                  </a>
                                 </td>
                               </tr>
                             );
