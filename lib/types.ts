@@ -35,6 +35,7 @@ export interface Wine {
   currentPrice: number;
   platformPrices?: PlatformPrice[];
   sellerId: string;
+  buyerId?: string;
   status: WineStatus;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -85,6 +86,21 @@ export interface Activity {
     price?: number;
     [key: string]: unknown;
   };
+  createdAt: Timestamp;
+}
+
+export interface Transaction {
+  id: string;
+  wineId: string;
+  wineName: string;
+  vintage: number;
+  region: string;
+  buyPrice: number;
+  sellPrice: number;
+  profit: number;
+  buyerId?: string;
+  buyerName?: string;
+  soldAt: Timestamp;
   createdAt: Timestamp;
 }
 

@@ -9,7 +9,10 @@ export function Nav() {
   const links = [
     { href: "/", label: "Deals", icon: "🏷️" },
     { href: "/search", label: "Search", icon: "🔍" },
+    { href: "/bonhams", label: "Bonhams", icon: "🔨" },
     { href: "/search-web", label: "Web Prices", icon: "🌐" },
+    { href: "/inventory", label: "Inventory", icon: "📦" },
+    { href: "/dashboard", label: "Dashboard", icon: "📊" },
   ];
 
   return (

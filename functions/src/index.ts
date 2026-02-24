@@ -2,6 +2,7 @@ import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import { findMatchingBids } from "./pricing";
 import { sendBidMatchNotification } from "./notifications";
+import { sendSaleEmail } from "./email";
 
 admin.initializeApp();
 const db = admin.firestore();
@@ -72,7 +73,48 @@ export const onWineUpdated = functions.firestore
     const before = change.before.data();
     const after = change.after.data();
 
-    if (!after || after.status !== "active") {
+    if (!after) return;
+
+    // Detect wine sold — before any other guards
+    if (before.status !== "sold" && after.status === "sold") {
+      const soldAt = new Date();
+
+      // Send email notification
+      try {
+        await sendSaleEmail({
+          wineName: after.name,
+          vintage: after.vintage,
+          salePrice: after.currentPrice,
+          buyerName: after.buyerId || undefined,
+          soldAt,
+        });
+      } catch (err) {
+        console.error("Failed to send sale email:", err);
+      }
+
+      // Create transaction record
+      try {
+        await db.collection("transactions").add({
+          wineId: wineId,
+          wineName: after.name,
+          vintage: after.vintage,
+          region: after.region,
+          buyPrice: after.referencePrice,
+          sellPrice: after.currentPrice,
+          profit: after.currentPrice - after.referencePrice,
+          buyerId: after.buyerId || null,
+          soldAt: admin.firestore.Timestamp.fromDate(soldAt),
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        console.log(`Transaction created for wine ${wineId}`);
+      } catch (err) {
+        console.error("Failed to create transaction:", err);
+      }
+
+      return;
+    }
+
+    if (after.status !== "active") {
       return;
     }
 
